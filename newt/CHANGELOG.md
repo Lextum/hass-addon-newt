@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.0] - 2026-12-13
+### Changed
+- **Breaking:** the add-on now uses the host network (`host_network: true`). Newt advertises Home Assistant's real LAN address, so Pangolin clients on your home network connect directly over the LAN instead of going through the Pangolin server.
+
+### Migration
+- In Home Assistant's `configuration.yaml`, replace the `172.30.33.0/24` entry in `http.trusted_proxies` with `127.0.0.1` and `::1`, then restart Home Assistant. Otherwise proxied requests are rejected with HTTP 400.
+- In Pangolin, change Home Assistant targets from `homeassistant.local.hass.io:8123` to `127.0.0.1:8123`.
+- Targets pointing at other add-ons by hostname (e.g. `a0d7b954-tailscale`) may need to use `127.0.0.1` and the add-on's host port instead.
+
 ## [2.0.0] - 2026-12-13
 ### Changed
 - Renamed the add-on to "Pangolin Site Tunnel" (slug and settings unchanged).

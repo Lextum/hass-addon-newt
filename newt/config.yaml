@@ -2,7 +2,7 @@ name: "Pangolin Site Tunnel"
 description: "Secure remote access with Pangolin tunnels, powered by the Pangolin CLI."
 maintainer: lextum <Lextum@users.noreply.github.com>
 url: https://docs.fossorial.io
-version: "2.0.0"
+version: "3.0.0"
 slug: "newt"
 image: "ghcr.io/lextum/image-{arch}-hass-addon-newt"
 boot: auto
@@ -12,6 +12,9 @@ arch:
   - amd64
   - armv7
 startup: services
+# Host networking lets Newt see and advertise Home Assistant's real LAN IP,
+# so Pangolin clients at home connect directly instead of via the server.
+host_network: true
 hassio_api: true
 docker_api: true
 options:
