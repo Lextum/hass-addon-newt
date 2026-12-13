@@ -2,7 +2,7 @@
 # shellcheck shell=bash
 set -e
 
-bashio::log.info "Starting Newt..."
+bashio::log.info "Starting Pangolin site tunnel (pangolin up site)..."
 
 # Build command arguments
 ARGS=(
@@ -25,4 +25,9 @@ if bashio::config.has_value 'docker' && [ "$(bashio::config 'docker')" = "true" 
     ARGS+=("--docker-socket" "/var/run/docker.sock")
 fi
 
-exec /newt "${ARGS[@]}"
+# Keep the CLI's own state (e.g. one-time notices) in persistent /data, but the
+# site config file in /tmp so options removed in the add-on UI don't linger.
+export HOME=/data
+export CONFIG_FILE=/tmp/pangolin-site.json
+
+exec /usr/bin/pangolin up site "${ARGS[@]}"

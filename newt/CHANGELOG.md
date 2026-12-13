@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-12-13
+### Changed
+- Renamed the add-on to "Pangolin Site Tunnel" (slug and settings unchanged).
+- The add-on now runs the official [Pangolin CLI](https://github.com/fosrl/cli) (`pangolin up site`) instead of the standalone Newt binary, which is being phased out upstream. Newt is embedded in the CLI and all existing options keep working unchanged.
+- The add-on now has its own version number instead of mirroring Newt's. Each new Pangolin CLI release bumps the patch version, and every changelog entry names the bundled CLI version.
+- Bundles Pangolin CLI 0.24.3 (embedded Newt 1.22.2).
+
 ## [1.22.2] - 2026-12-11
 ### Changed
 - Newt version bumped to 1.22.2.

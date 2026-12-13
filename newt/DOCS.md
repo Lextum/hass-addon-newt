@@ -1,13 +1,13 @@
-# Newt - a client for Pangolin reverse-proxy tunnels
+# Pangolin Site Tunnel - a client for Pangolin reverse-proxy tunnels
 
 The [Fossorial system - with Pangolin](https://docs.fossorial.io/) at its core - is a self-hosted tunneled reverse proxy with identity and access management, designed to securely expose private resources through encrypted WireGuard tunnels running in user space. Think self hosted Cloudflare tunnels.
 
-Newt is the main client, connecting to Pangolin, allowing access to services on the same network as Newt. Install this and connect to your Pangolin instance to allow remote access to Home Assistant, over secure WireGuard tunnels!
+Newt is the site connector that links Pangolin to the services on the same network. This add-on runs it through the official [Pangolin CLI](https://github.com/fosrl/cli) (`pangolin up site`), which has Newt built in and replaces the standalone Newt binary that upstream is phasing out. Install this and connect to your Pangolin instance to allow remote access to Home Assistant, over secure WireGuard tunnels!
 
 ## Prerequisites
 You need a configured Pangolin server which is externally accessible. [Follow this guide](https://docs.fossorial.io/Getting%20Started/quick-install) to get yourself setup.
 
-Create a new "Site" with `Newt` as the Method. Save the `id`, `secret`, and `endpoint` as we'll need these in a minute.
+Create a new "Site" with `Newt` as the method (the same credentials work for `pangolin up site`). Save the `id`, `secret`, and `endpoint` as we'll need these in a minute.
 
 ## Installation
 1. Add this repository to Home Assistant and install the addon.  
@@ -24,10 +24,10 @@ Create a new "Site" with `Newt` as the Method. Save the `id`, `secret`, and `end
 In the prerequisites section, you will have created a new Site on the Pangolin server. This will give you an endpoint, an ID, and a secret. We will put these in to the Newt addon configuration panel.
 
 ### - Option: `id`
-The `id` given by the Pangolin server. It is the unique string after `--id` in the creation wizard. Paste it here without any additional symbols or quotation marks.
+The `id` given by the Pangolin server. It is the unique string after `--id` (or `NEWT_ID` / `SITE_ID`) in the creation wizard. Paste it here without any additional symbols or quotation marks.
 
 ### - Option: `secret`
-The `secret` given by the Pangolin server. It is the unique string after `--secret` in the creation wizard. Paste it here without any additional symbols or quotation marks. Do not share this with anyone and delete any saved copies once this has been setup.
+The `secret` given by the Pangolin server. It is the unique string after `--secret` (or `NEWT_SECRET` / `SITE_SECRET`) in the creation wizard. Paste it here without any additional symbols or quotation marks. Do not share this with anyone and delete any saved copies once this has been setup.
 
 ### - Option: `endpoint`
 The `endpoint` of the Pangolin server. It is the URL after `--endpoint` in the creation wizard. Paste it here including the `https://` bit. This URL must be accessible by the Home Assistant instance - it is normally a domain that can be accessed by the wider internet.

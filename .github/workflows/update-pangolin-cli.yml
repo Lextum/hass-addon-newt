@@ -1,4 +1,4 @@
-name: "Update Newt"
+name: "Update Pangolin CLI"
 
 on:
   schedule:
@@ -7,11 +7,11 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Newt version to pin (default: latest upstream release)"
+        description: "Pangolin CLI version to pin (default: latest upstream release)"
         required: false
         type: string
       force:
-        description: "Rebuild and re-release even if the version is unchanged"
+        description: "Bump and re-release even if the CLI version is unchanged"
         required: false
         default: false
         type: boolean
@@ -20,24 +20,25 @@ permissions:
   contents: read
 
 concurrency:
-  group: update-newt
+  group: update-pangolin-cli
   cancel-in-progress: false
 
 jobs:
   check:
-    name: Check for a new Newt release
+    name: Check for a new Pangolin CLI release
     runs-on: ubuntu-latest
     permissions:
       contents: write
     outputs:
       updated: ${{ steps.bump.outputs.updated }}
       version: ${{ steps.bump.outputs.version }}
+      cli_version: ${{ steps.bump.outputs.cli_version }}
       sha: ${{ steps.commit.outputs.sha }}
     steps:
       - name: Checkout the repository
         uses: actions/checkout@v4
 
-      - name: Resolve the target Newt version
+      - name: Resolve the target Pangolin CLI version
         id: upstream
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -47,14 +48,14 @@ jobs:
           if [ -n "${INPUT_VERSION}" ]; then
             latest="${INPUT_VERSION}"
           else
-            latest="$(gh release view --repo fosrl/newt --json tagName --jq .tagName)"
+            latest="$(gh release view --repo fosrl/cli --json tagName --jq .tagName)"
           fi
           latest="${latest#v}"
           if [ -z "${latest}" ]; then
-            echo "::error::Could not determine the latest Newt release"
+            echo "::error::Could not determine the latest Pangolin CLI release"
             exit 1
           fi
-          echo "Target Newt version: ${latest}"
+          echo "Target Pangolin CLI version: ${latest}"
           echo "version=${latest}" >> "$GITHUB_OUTPUT"
 
       - name: Verify the upstream release assets exist
@@ -63,56 +64,55 @@ jobs:
           VERSION: ${{ steps.upstream.outputs.version }}
         run: |
           set -euo pipefail
-          assets="$(gh release view "${VERSION}" --repo fosrl/newt --json assets --jq '.assets[].name')"
-          for want in newt_linux_amd64 newt_linux_arm64; do
+          assets="$(gh release view "${VERSION}" --repo fosrl/cli --json assets --jq '.assets[].name')"
+          for want in pangolin-cli_linux_amd64 pangolin-cli_linux_arm64 pangolin-cli_linux_arm32; do
             if ! grep -qx "${want}" <<< "${assets}"; then
-              echo "::error::Newt ${VERSION} has no ${want} asset; refusing to release"
+              echo "::error::Pangolin CLI ${VERSION} has no ${want} asset; refusing to release"
               exit 1
             fi
           done
 
-      - name: Bump the add-on to the new version
+      - name: Bump the add-on
         id: bump
         env:
-          VERSION: ${{ steps.upstream.outputs.version }}
+          CLI_VERSION: ${{ steps.upstream.outputs.version }}
           FORCE: ${{ inputs.force }}
         run: |
           set -euo pipefail
-          current="$(sed -n 's/^ARG NEWT_VERSION="\(.*\)"$/\1/p' newt/Dockerfile)"
-          echo "Current: ${current:-<none>} -> target: ${VERSION}"
+          current="$(sed -n 's/^ARG PANGOLIN_CLI_VERSION="\(.*\)"$/\1/p' newt/Dockerfile)"
+          echo "Current CLI: ${current:-<none>} -> target: ${CLI_VERSION}"
           if [ -z "${current}" ]; then
-            echo "::error::Could not read ARG NEWT_VERSION from newt/Dockerfile"
+            echo "::error::Could not read ARG PANGOLIN_CLI_VERSION from newt/Dockerfile"
             exit 1
           fi
-          if [ "${current}" = "${VERSION}" ] && [ "${FORCE}" != "true" ]; then
+          if [ "${current}" = "${CLI_VERSION}" ] && [ "${FORCE}" != "true" ]; then
             echo "Already up to date."
             echo "updated=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
-          python3 - "$VERSION" <<'PY'
+          # The add-on has its own semver; each CLI update bumps the patch.
+          addon_version="$(python3 - "$CLI_VERSION" <<'PY'
           import datetime, pathlib, re, sys
 
-          version = sys.argv[1]
+          cli_version = sys.argv[1]
           today = datetime.date.today().isoformat()
+
+          config = pathlib.Path("newt/config.yaml")
+          text = config.read_text()
+          m = re.search(r'^version: "(\d+)\.(\d+)\.(\d+)"$', text, flags=re.M)
+          if not m:
+              sys.exit("Could not parse version: in newt/config.yaml")
+          major, minor, patch = map(int, m.groups())
+          version = f"{major}.{minor}.{patch + 1}"
+          config.write_text(text[: m.start()] + f'version: "{version}"' + text[m.end():])
 
           dockerfile = pathlib.Path("newt/Dockerfile")
           dockerfile.write_text(
               re.sub(
-                  r'^ARG NEWT_VERSION=".*"$',
-                  f'ARG NEWT_VERSION="{version}"',
+                  r'^ARG PANGOLIN_CLI_VERSION=".*"$',
+                  f'ARG PANGOLIN_CLI_VERSION="{cli_version}"',
                   dockerfile.read_text(),
-                  count=1,
-                  flags=re.M,
-              )
-          )
-
-          config = pathlib.Path("newt/config.yaml")
-          config.write_text(
-              re.sub(
-                  r'^version: ".*"$',
-                  f'version: "{version}"',
-                  config.read_text(),
                   count=1,
                   flags=re.M,
               )
@@ -123,32 +123,32 @@ jobs:
           entry = (
               f"## [{version}] - {today}\n"
               "### Changed\n"
-              f"- Newt version bumped to {version}.\n\n"
+              f"- Pangolin CLI bumped to {cli_version}.\n\n"
           )
           marker = text.find("## [")
           changelog.write_text(text[:marker] + entry + text[marker:] if marker != -1 else text + "\n" + entry)
+          print(version)
           PY
+          )"
 
           git diff --stat
+          echo "Add-on version: ${addon_version}"
           echo "updated=true" >> "$GITHUB_OUTPUT"
-          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "version=${addon_version}" >> "$GITHUB_OUTPUT"
+          echo "cli_version=${CLI_VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Commit the bump
         id: commit
         if: steps.bump.outputs.updated == 'true'
         env:
           VERSION: ${{ steps.bump.outputs.version }}
+          CLI_VERSION: ${{ steps.bump.outputs.cli_version }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          if git diff --quiet; then
-            echo "::notice::Nothing to commit (forced rebuild of ${VERSION})"
-          else
-            git commit -am "Bump Newt to ${VERSION}"
-            git push
-          fi
+          git commit -am "Bump Pangolin CLI to ${CLI_VERSION} (add-on ${VERSION})"
+          git push
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   publish:
@@ -174,6 +174,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
           VERSION: ${{ needs.check.outputs.version }}
+          CLI_VERSION: ${{ needs.check.outputs.cli_version }}
           SHA: ${{ needs.check.outputs.sha }}
         run: |
           set -euo pipefail
@@ -184,6 +185,6 @@ jobs:
           gh release create "${VERSION}" \
             --target "${SHA}" \
             --title "${VERSION}" \
-            --notes "Updates the bundled [Newt](https://github.com/fosrl/newt) client to ${VERSION}.
+            --notes "Updates the bundled [Pangolin CLI](https://github.com/fosrl/cli) to ${CLI_VERSION}.
 
-          Upstream release notes: https://github.com/fosrl/newt/releases/tag/${VERSION}"
+          Upstream release notes: https://github.com/fosrl/cli/releases/tag/${CLI_VERSION}"
