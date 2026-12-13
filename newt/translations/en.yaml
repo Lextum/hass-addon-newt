@@ -12,10 +12,10 @@ configuration:
   dns:
     name: Custom DNS server (optional)
     description: If you need newt to use a custom dns server to resolve the endpoint you can configure it here.
-  tls-client-cert:
+  tls_client_cert:
     name: TLS Client certificate path (optional)
     description: If you use mTLS you can configure the certificate path here. See the documentation for more information.
-  log-level:
+  log_level:
     name: Log level
     description: The log level to use. Defaults to INFO.
   docker:
