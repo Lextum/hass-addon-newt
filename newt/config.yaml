@@ -2,7 +2,7 @@ name: "Pangolin Site Tunnel"
 description: "Secure remote access with Pangolin tunnels, powered by the Pangolin CLI."
 maintainer: lextum <Lextum@users.noreply.github.com>
 url: https://docs.fossorial.io
-version: "3.0.0"
+version: "3.0.1"
 slug: "newt"
 image: "ghcr.io/lextum/image-{arch}-hass-addon-newt"
 boot: auto

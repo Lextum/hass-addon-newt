@@ -8,7 +8,7 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 # Pangolin CLI (https://github.com/fosrl/cli). `pangolin up site` runs the
 # Newt site tunnel embedded in the CLI and accepts the same flags as newt.
-ARG PANGOLIN_CLI_VERSION="0.24.3"
+ARG PANGOLIN_CLI_VERSION="0.25.0"
 ARG BUILD_ARCH
 RUN \
     case "$BUILD_ARCH" in \

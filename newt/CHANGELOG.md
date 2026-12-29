@@ -5,6 +5,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.1] - 2026-12-29
+### Changed
+- Pangolin CLI bumped to 0.25.0.
+
 ## [3.0.0] - 2026-12-13
 ### Changed
 - **Breaking:** the add-on now uses the host network (`host_network: true`). Newt advertises Home Assistant's real LAN address, so Pangolin clients on your home network connect directly over the LAN instead of going through the Pangolin server.
